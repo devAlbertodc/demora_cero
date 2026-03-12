@@ -1,0 +1,2 @@
+const SUPABASE_URL = 'https://vhemzynbxtexlysrccik.supabase.co';
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZoZW16eW5ieHRleGx5c3JjY2lrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzMyNTk4MzQsImV4cCI6MjA4ODgzNTgzNH0.DggN4b7FRCcq4Nv32W77MwLq82YZ5OPs7JXiYBKVMAE';
