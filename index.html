@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DemorasCero · Informe ciudadano de esperas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<script src="config.js"></script>
+
+<style>
+  :root {
+    --bg:#f5f2eb; --bg2:#eceae0; --ink:#1a1814; --ink2:#4a4640; --ink3:#8a8480;
+    --accent:#d4401a; --accent2:#f0622e; --accent-light:#fde8e1;
+    --green:#1e7a4a; --green-light:#e0f2e9;
+    --card:#ffffff; --border:#dedad0;
+    --shadow:0 2px 16px rgba(26,24,20,.08);
+    --shadow-lg:0 8px 40px rgba(26,24,20,.14);
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;font-size:15px;line-height:1.6}
+
+  /* SETUP BANNER */
+  #setup-banner{background:#1e3a5f;color:#fff;padding:.6rem 2rem;font-size:.8rem;
+    display:flex;align-items:center;gap:.75rem;justify-content:center;flex-wrap:wrap}
+  #setup-banner a{color:#60b4ff}
+  #setup-banner code{background:rgba(255,255,255,.15);padding:1px 6px;border-radius:4px;font-size:.75rem}
+
+  /* HEADER */
+  header{background:var(--ink);color:#fff;padding:0 clamp(1rem,5vw,3rem);
+    display:flex;align-items:center;justify-content:space-between;gap:1rem;
+    position:sticky;top:0;z-index:100;height:64px;border-bottom:3px solid var(--accent)}
+  .logo{font-family:'Syne',sans-serif;font-weight:800;font-size:1.25rem;
+    letter-spacing:-.03em;display:flex;align-items:center;gap:.5rem}
+  .logo span{color:var(--accent2)}
+  .header-right{display:flex;align-items:center;gap:1rem}
+  .rt-indicator{display:flex;align-items:center;gap:6px;font-size:.72rem;font-weight:500;color:rgba(255,255,255,.5)}
+  .rt-dot{width:8px;height:8px;border-radius:50%;background:var(--ink3);transition:background .3s}
+  .rt-dot.live{background:#4ade80;box-shadow:0 0 6px #4ade80;animation:pulse 2s infinite}
+  .rt-dot.error{background:var(--accent2)}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+  .badge-anon{background:var(--green);color:#fff;font-size:.7rem;font-weight:600;
+    padding:3px 10px;border-radius:99px;letter-spacing:.05em;text-transform:uppercase}
+
+  /* HERO */
+  .hero{background:var(--ink);color:#fff;
+    padding:clamp(2rem,6vw,4rem) clamp(1rem,5vw,3rem) clamp(1.5rem,4vw,3rem);
+    border-bottom:1px solid rgba(255,255,255,.08)}
+  .hero h1{font-family:'Syne',sans-serif;font-weight:800;font-size:clamp(2rem,5vw,3.4rem);
+    line-height:1.1;letter-spacing:-.04em;max-width:720px}
+  .hero h1 em{color:var(--accent2);font-style:normal}
+  .hero p{margin-top:1rem;color:rgba(255,255,255,.6);max-width:560px;font-size:1rem;font-weight:300}
+  .hero-stats{display:flex;gap:2rem;margin-top:2rem;flex-wrap:wrap}
+  .stat{display:flex;flex-direction:column}
+  .stat strong{font-family:'Syne',sans-serif;font-size:2rem;font-weight:800;color:var(--accent2);line-height:1;transition:opacity .3s}
+  .stat strong.fade{opacity:.3}
+  .stat small{color:rgba(255,255,255,.5);font-size:.75rem;margin-top:2px}
+
+  /* LAYOUT */
+  .layout{display:grid;grid-template-columns:440px 1fr;gap:2rem;max-width:1300px;
+    margin:0 auto;padding:clamp(1.5rem,4vw,2.5rem) clamp(1rem,5vw,2.5rem);align-items:start}
+  @media(max-width:900px){.layout{grid-template-columns:1fr}}
+
+  /* CARD */
+  .card{background:var(--card);border-radius:16px;border:1px solid var(--border);box-shadow:var(--shadow);overflow:hidden}
+  .card-header{padding:1.25rem 1.5rem;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:.75rem}
+  .card-icon{width:36px;height:36px;border-radius:8px;display:grid;place-items:center;font-size:1.1rem;flex-shrink:0}
+  .card-icon.red{background:var(--accent-light)}
+  .card-icon.green{background:var(--green-light)}
+  .card-title{font-family:'Syne',sans-serif;font-weight:700;font-size:1rem;letter-spacing:-.02em}
+  .card-sub{font-size:.75rem;color:var(--ink3);margin-top:1px}
+
+  /* FORM */
+  .form-body{padding:1.5rem;display:flex;flex-direction:column;gap:1.25rem}
+  .field{display:flex;flex-direction:column;gap:.4rem}
+  .field label{font-size:.78rem;font-weight:600;color:var(--ink2);text-transform:uppercase;letter-spacing:.06em}
+  .field label .req{color:var(--accent);margin-left:2px}
+
+  /* SELECT */
+  .select-wrap{position:relative}
+  .select-input{width:100%;padding:10px 36px 10px 12px;border:1.5px solid var(--border);
+    border-radius:8px;background:var(--bg);font-family:inherit;font-size:.9rem;color:var(--ink);
+    cursor:pointer;outline:none;transition:border-color .2s,box-shadow .2s;appearance:none}
+  .select-input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-light)}
+  .select-input:disabled{opacity:.5;cursor:not-allowed}
+  .select-arrow{position:absolute;right:10px;top:50%;transform:translateY(-50%);color:var(--ink3);pointer-events:none;font-size:.8rem}
+  .select-loading{position:absolute;right:10px;top:50%;transform:translateY(-50%);
+    width:14px;height:14px;border:2px solid var(--border);border-top-color:var(--accent);
+    border-radius:50%;animation:spin .7s linear infinite;display:none}
+  .select-loading.show{display:block}
+  @keyframes spin{to{transform:translateY(-50%) rotate(360deg)}}
+
+  .dropdown{position:absolute;top:calc(100% + 4px);left:0;right:0;background:var(--card);
+    border:1.5px solid var(--border);border-radius:8px;box-shadow:var(--shadow-lg);
+    z-index:200;max-height:220px;overflow-y:auto;display:none}
+  .dropdown.open{display:block;animation:dropIn .15s ease}
+  @keyframes dropIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}
+  .drop-search{padding:8px 10px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:6px}
+  .drop-search input{border:none;outline:none;background:transparent;font-family:inherit;font-size:.85rem;width:100%;color:var(--ink)}
+  .drop-search input::placeholder{color:var(--ink3)}
+  .drop-item{padding:8px 12px;cursor:pointer;font-size:.88rem;transition:background .12s}
+  .drop-item:hover{background:var(--accent-light);color:var(--accent)}
+  .drop-empty,.drop-loading{padding:12px;text-align:center;color:var(--ink3);font-size:.82rem}
+
+  /* CHIPS */
+  .tipo-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem}
+  .tipo-chip{padding:8px 6px;border:1.5px solid var(--border);border-radius:8px;background:var(--bg);
+    cursor:pointer;text-align:center;font-size:.75rem;font-weight:500;color:var(--ink2);
+    transition:all .15s;display:flex;flex-direction:column;align-items:center;gap:3px}
+  .tipo-chip .tic{font-size:1.2rem}
+  .tipo-chip:hover{border-color:var(--accent);color:var(--accent)}
+  .tipo-chip.selected{border-color:var(--accent);background:var(--accent-light);color:var(--accent);font-weight:600}
+
+  /* DEMORA */
+  .demora-row{display:grid;grid-template-columns:1fr 1fr;gap:.75rem}
+  .demora-input-wrap{position:relative}
+  .demora-input-wrap input{width:100%;padding:10px 44px 10px 12px;border:1.5px solid var(--border);
+    border-radius:8px;background:var(--bg);font-family:'Syne',sans-serif;font-size:1.1rem;
+    font-weight:700;color:var(--ink);outline:none;transition:border-color .2s,box-shadow .2s;-moz-appearance:textfield}
+  .demora-input-wrap input::-webkit-outer-spin-button,
+  .demora-input-wrap input::-webkit-inner-spin-button{-webkit-appearance:none}
+  .demora-input-wrap input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-light)}
+  .demora-unit{position:absolute;right:10px;top:50%;transform:translateY(-50%);
+    font-size:.72rem;font-weight:600;color:var(--ink3);text-transform:uppercase;letter-spacing:.05em}
+  .demora-slider-wrap{margin-top:.5rem}
+  .demora-slider{width:100%;accent-color:var(--accent);height:4px;cursor:pointer}
+  .demora-preview{text-align:center;font-family:'Syne',sans-serif;font-size:1.8rem;font-weight:800;
+    color:var(--accent);letter-spacing:-.04em;margin-top:.25rem}
+  .demora-preview small{font-size:.9rem;font-weight:400;color:var(--ink3);font-family:'DM Sans',sans-serif}
+
+  textarea{width:100%;padding:10px 12px;border:1.5px solid var(--border);border-radius:8px;
+    background:var(--bg);font-family:inherit;font-size:.9rem;color:var(--ink);
+    resize:vertical;min-height:80px;outline:none;transition:border-color .2s,box-shadow .2s}
+  textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-light)}
+  textarea::placeholder{color:var(--ink3)}
+
+  .btn-submit{width:100%;padding:14px;background:var(--accent);color:#fff;border:none;
+    border-radius:10px;font-family:'Syne',sans-serif;font-size:1rem;font-weight:700;cursor:pointer;
+    letter-spacing:-.01em;transition:background .2s,transform .1s;
+    display:flex;align-items:center;justify-content:center;gap:.5rem}
+  .btn-submit:hover{background:var(--accent2);transform:translateY(-1px)}
+  .btn-submit:active{transform:translateY(0)}
+  .btn-submit:disabled{opacity:.6;cursor:not-allowed;transform:none}
+  .anon-note{text-align:center;font-size:.75rem;color:var(--ink3);display:flex;align-items:center;justify-content:center;gap:4px}
+
+  /* TOAST */
+  .toast{position:fixed;bottom:2rem;right:2rem;background:var(--green);color:#fff;
+    padding:1rem 1.5rem;border-radius:12px;font-weight:500;box-shadow:var(--shadow-lg);
+    z-index:999;display:flex;align-items:center;gap:.75rem;
+    transform:translateY(120px);transition:transform .35s cubic-bezier(0.34,1.56,0.64,1);max-width:320px}
+  .toast.show{transform:translateY(0)}
+  .toast-icon{font-size:1.5rem}
+
+  /* LISTADO */
+  .list-col{display:flex;flex-direction:column;gap:1.25rem}
+  .filters-bar{display:flex;gap:.75rem;flex-wrap:wrap;align-items:center}
+  .filter-btn{padding:6px 14px;border-radius:99px;border:1.5px solid var(--border);background:var(--card);
+    font-family:inherit;font-size:.8rem;font-weight:500;cursor:pointer;color:var(--ink2);transition:all .15s}
+  .filter-btn:hover{border-color:var(--accent);color:var(--accent)}
+  .filter-btn.active{background:var(--accent);border-color:var(--accent);color:#fff}
+  .list-search{flex:1;min-width:160px;padding:7px 12px;border:1.5px solid var(--border);
+    border-radius:8px;font-family:inherit;font-size:.85rem;background:var(--card);outline:none;transition:border-color .2s}
+  .list-search:focus{border-color:var(--accent)}
+
+  /* Barra nuevos informes RT */
+  .new-report-bar{background:var(--green-light);border:1.5px solid var(--green);border-radius:8px;
+    padding:8px 14px;display:none;align-items:center;gap:8px;
+    font-size:.82rem;color:var(--green);font-weight:500;cursor:pointer}
+  .new-report-bar.visible{display:flex;animation:slideDown .3s ease}
+  @keyframes slideDown{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}
+
+  /* Report cards */
+  .reports-list{display:flex;flex-direction:column;gap:.75rem}
+  .report-card{background:var(--card);border-radius:12px;border:1px solid var(--border);
+    padding:1rem 1.25rem;display:grid;grid-template-columns:auto 1fr auto;
+    gap:.75rem 1rem;align-items:center;transition:box-shadow .2s,transform .2s;animation:cardIn .3s ease}
+  @keyframes cardIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+  .report-card:hover{box-shadow:var(--shadow);transform:translateY(-2px)}
+  .report-card.alta .demora-badge{background:#fde8e1;color:var(--accent)}
+  .report-card.media .demora-badge{background:#fef3cd;color:#a16207}
+  .report-card.baja .demora-badge{background:var(--green-light);color:var(--green)}
+  .report-card.flash{animation:flashNew .8s ease}
+  @keyframes flashNew{0%,100%{background:var(--card)}40%{background:var(--green-light)}}
+
+  .demora-badge{display:flex;flex-direction:column;align-items:center;justify-content:center;
+    width:60px;height:60px;border-radius:10px;flex-shrink:0}
+  .demora-badge strong{font-family:'Syne',sans-serif;font-size:1.3rem;font-weight:800;line-height:1}
+  .demora-badge span{font-size:.62rem;font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+
+  .report-info{min-width:0}
+  .report-centro{font-family:'Syne',sans-serif;font-weight:700;font-size:.95rem;
+    letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .report-loc{font-size:.78rem;color:var(--ink3);margin-top:2px}
+  .report-obs{font-size:.82rem;color:var(--ink2);margin-top:4px;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .report-meta{text-align:right;flex-shrink:0;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+  .tipo-tag{font-size:.7rem;font-weight:600;padding:2px 8px;border-radius:99px;
+    background:var(--bg2);color:var(--ink2);text-transform:uppercase;letter-spacing:.04em}
+  .report-time{font-size:.72rem;color:var(--ink3)}
+
+  .empty-state{text-align:center;padding:3rem 1rem;color:var(--ink3)}
+  .empty-state .big{font-size:3rem;margin-bottom:.5rem}
+
+  .skeleton{background:linear-gradient(90deg,var(--bg2) 25%,var(--border) 50%,var(--bg2) 75%);
+    background-size:200% 100%;animation:shimmer 1.4s infinite;border-radius:8px;height:74px}
+  @keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+
+  ::-webkit-scrollbar{width:6px;height:6px}
+  ::-webkit-scrollbar-track{background:transparent}
+  ::-webkit-scrollbar-thumb{background:var(--border);border-radius:99px}
+
+  @media(max-width:600px){
+    .tipo-grid{grid-template-columns:repeat(2,1fr)}
+    .demora-row{grid-template-columns:1fr}
+    .report-card{grid-template-columns:auto 1fr}
+    .report-meta{grid-column:2}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Demoras<span>Cero</span></div>
+  <div class="header-right">
+    <div class="rt-indicator">
+      <div class="rt-dot" id="rtDot"></div>
+      <span id="rtLabel">conectando…</span>
+    </div>
+    <div class="badge-anon">✓ Anónimo</div>
+  </div>
+</header>
+
+<section class="hero">
+  <h1>Tu tiempo<br>es <em>valioso.</em><br>Que <em>no</em> lo desperdicien.</h1>
+  <p>Informa las demoras en centros públicos. Ayuda a tu comunidad a saber cuánto tendrán que esperar antes de que lleguen!</p>
+  <div class="hero-stats">
+    <div class="stat"><strong id="stat-total">—</strong><small>informes hoy</small></div>
+    <div class="stat"><strong id="stat-centros">—</strong><small>centros reportados</small></div>
+    <div class="stat"><strong id="stat-media">—</strong><small>espera media (min)</small></div>
+  </div>
+</section>
+
+<div class="layout">
+
+  <!-- ══ FORMULARIO ══ -->
+  <div>
+    <div class="card">
+      <div class="card-header">
+        <div class="card-icon red">📋</div>
+        <div>
+          <div class="card-title">Informar de una demora</div>
+          <div class="card-sub">Datos del momento actual</div>
+        </div>
+      </div>
+      <div class="form-body">
+
+        <div class="field">
+          <label>Provincia <span class="req">*</span></label>
+          <div class="select-wrap">
+            <input type="text" class="select-input" id="input-provincia" placeholder="Selecciona la provincia" readonly>
+            <span class="select-arrow" id="arrow-prov">▾</span>
+            <div class="select-loading show" id="load-prov"></div>
+            <div class="dropdown" id="drop-provincia">
+              <div class="drop-search">🔍 <input type="text" id="search-provincia" placeholder="Busca la provincia"></div>
+              <div id="list-provincia"></div>
+            </div>
+            <input type="hidden" id="val-provincia">
+            <input type="hidden" id="cod-provincia">
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Municipio <span class="req">*</span></label>
+          <input type="text" class="select-input" id="val-municipio" placeholder="Escribe el nombre del municipio…" style="cursor:text;padding-right:12px">
+        </div>
+
+        <div class="field">
+          <label>Tipo de centro <span class="req">*</span></label>
+          <div class="tipo-grid" id="tipoGrid">
+            <div class="tipo-chip" data-tipo="Ayuntamiento"><span class="tic">🏛️</span>Ayuntamiento</div>
+            <div class="tipo-chip" data-tipo="Centro de Salud"><span class="tic">🏥</span>Centro de Salud</div>
+            <div class="tipo-chip" data-tipo="Dentista"><span class="tic">🦷</span>Dentista</div>
+            <div class="tipo-chip" data-tipo="Juzgado"><span class="tic">⚖️</span>Juzgado</div>
+            <div class="tipo-chip" data-tipo="Hacienda"><span class="tic">📑</span>Hacienda</div>
+            <div class="tipo-chip" data-tipo="DGT"><span class="tic">🚗</span>DGT / Tráfico</div>
+            <div class="tipo-chip" data-tipo="Registro Civil"><span class="tic">📋</span>Registro Civil</div>
+            <div class="tipo-chip" data-tipo="SEPE"><span class="tic">💼</span>SEPE / INEM</div>
+            <div class="tipo-chip" data-tipo="Hospital"><span class="tic">🏨</span>Hospital</div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Nombre del centro <span class="req">*</span></label>
+          <input type="text" class="select-input" id="input-centro" placeholder="Ej: Centro de Salud Mar Báltico…" style="cursor:text;padding-right:12px">
+        </div>
+
+        <div class="field">
+          <label>Demora actual <span class="req">*</span></label>
+          <div class="demora-slider-wrap">
+            <input type="range" class="demora-slider" id="sliderDemora" min="0" max="240" step="5" value="30">
+            <div class="demora-preview" id="previewDemora">30 <small>minutos de espera</small></div>
+          </div>
+          <div class="demora-row" style="margin-top:.5rem">
+            <div class="demora-input-wrap">
+              <input type="number" id="inp-horas" min="0" max="24" value="0">
+              <span class="demora-unit">h</span>
+            </div>
+            <div class="demora-input-wrap">
+              <input type="number" id="inp-min" min="0" max="59" value="30">
+              <span class="demora-unit">min</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Observaciones <span style="color:var(--ink3);font-weight:400;text-transform:none;letter-spacing:0">(opcional)</span></label>
+          <textarea id="inp-obs" placeholder="Ej: Sistema caído, pocas ventanillas abiertas, cita a las 10h y llamaron a las 11:30h"></textarea>
+        </div>
+
+        <button class="btn-submit" id="btnSubmit" onclick="submitReport()">
+          <span>📣</span> Enviar informe
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ LISTADO ══ -->
+  <div class="list-col">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-icon green">📊</div>
+        <div>
+          <div class="card-title">Demoras reportadas hoy</div>
+          <div class="card-sub" id="list-sub">Cargando</div>
+        </div>
+      </div>
+      <div style="padding:1rem 1.25rem;border-bottom:1px solid var(--border);display:flex;flex-direction:column;gap:.75rem">
+        <input type="text" class="list-search" id="listSearch" placeholder="🔍  Buscar por municipio, centro o tipo…" oninput="renderList()">
+        <div class="filters-bar">
+          <button class="filter-btn active" onclick="setFilter(this,'todos')">Todos</button>
+          <button class="filter-btn" onclick="setFilter(this,'Ayuntamiento')">🏛️ Ayuntamiento</button>
+          <button class="filter-btn" onclick="setFilter(this,'Centro de Salud')">🏥 Salud</button>
+          <button class="filter-btn" onclick="setFilter(this,'Juzgado')">⚖️ Juzgado</button>
+          <button class="filter-btn" onclick="setFilter(this,'Hospital')">🏨 Hospital</button>
+        </div>
+        <div class="new-report-bar" id="newBar" onclick="applyPending()">
+          🟢 <span id="newBarMsg">Nuevo informe recibido</span> — clic para ver
+        </div>
+      </div>
+      <div style="padding:1rem 1.25rem">
+        <div class="reports-list" id="reportsList">
+          <div class="skeleton"></div>
+          <div class="skeleton" style="height:60px;opacity:.7;margin-top:8px"></div>
+          <div class="skeleton" style="height:60px;opacity:.4;margin-top:8px"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast">
+  <div class="toast-icon">✅</div>
+  <div><strong>¡Gracias!</strong><br><small>La demora ya es visible para toda la comunidad.</small></div>
+</div>
+
+<!-- Supabase SDK -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script>
+'use strict';
+
+/* ══════════════════════════════════════
+   ESTADO GLOBAL
+   ══════════════════════════════════════ */
+const DEMO_MODE = SUPABASE_URL.includes('TU_PROYECTO');
+let sb = null;
+let reports = [];
+let pending = [];           // Informes RT recibidos aún no mostrados
+let currentFilter = 'todos';
+let selectedTipo = '';
+let municipiosCache = {}; // ya no se usa, se mantiene por compatibilidad
+
+/* ══════════════════════════════════════
+   SUPABASE INIT
+   ══════════════════════════════════════ */
+function initSupabase() {
+  
+  try {
+    sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    setRtStatus('connecting');
+    loadFromSupabase();
+    subscribeRT();
+  } catch(e) {
+    setRtStatus('error');
+    loadDemo();
+  }
+}
+
+/* ══════════════════════════════════════
+   CARGA DATOS SUPABASE
+   ══════════════════════════════════════ */
+async function loadFromSupabase() {
+  const hoy = new Date(); hoy.setHours(0,0,0,0);
+  const { data, error } = await sb
+    .from('demoras').select('*')
+    .gte('created_at', hoy.toISOString())
+    .order('created_at', { ascending: false })
+    .limit(150);
+  if (error) { setRtStatus('error'); loadDemo(); return; }
+  reports = (data||[]).map(norm);
+  renderList(); updateStats();
+  setRtStatus('live');
+  document.getElementById('list-sub').textContent = 'Tiempo real · actualizándose automáticamente';
+}
+
+function norm(r) {
+  return {
+    id: r.id, provincia: r.provincia, municipio: r.municipio,
+    tipo: r.tipo, centro: r.centro,
+    horas: r.horas||0, minutos: r.minutos||0,
+    totalMin: r.total_min||(r.horas*60+r.minutos),
+    obs: r.obs||'', ts: r.created_at||new Date().toISOString()
+  };
+}
+
+/* ══════════════════════════════════════
+   REALTIME — WebSocket Supabase
+   ══════════════════════════════════════ */
+function subscribeRT() {
+  sb.channel('demoras-rt')
+    .on('postgres_changes', { event:'INSERT', schema:'public', table:'demoras' },
+      payload => {
+        const r = norm(payload.new);
+        // Si ya está en reports (inserción propia), ignorar
+        if (reports.some(x => x.id === r.id)) return;
+        pending.unshift(r);
+        // Actualizar stats en vivo
+        updateStats([...pending, ...reports]);
+        // Mostrar barra de aviso
+        const bar = document.getElementById('newBar');
+        document.getElementById('newBarMsg').textContent =
+          pending.length === 1
+            ? `Nuevo informe en ${r.municipio} (${r.tipo})`
+            : `${pending.length} nuevos informes recibidos`;
+        bar.classList.add('visible');
+      })
+    .subscribe(status => {
+      if (status === 'SUBSCRIBED')    setRtStatus('live');
+      if (status === 'CHANNEL_ERROR') setRtStatus('error');
+    });
+}
+
+function applyPending() {
+  const ids = new Set(reports.map(r => r.id));
+  pending.forEach(r => { if (!ids.has(r.id)) reports.unshift(r); });
+  pending = [];
+  document.getElementById('newBar').classList.remove('visible');
+  renderList();
+  // Flash verde en las primeras tarjetas
+  setTimeout(() => {
+    document.querySelectorAll('.report-card').forEach((el,i) => { if(i<3) el.classList.add('flash'); });
+  }, 50);
+}
+
+/* ══════════════════════════════════════
+   ENVIAR INFORME
+   ══════════════════════════════════════ */
+async function submitReport() {
+  const prov  = document.getElementById('val-provincia').value.trim();
+  const muni  = document.getElementById('val-municipio').value.trim();
+  const centro = document.getElementById('input-centro').value.trim();
+  const h = parseInt(document.getElementById('inp-horas').value)||0;
+  const m = parseInt(document.getElementById('inp-min').value)||0;
+  const obs = document.getElementById('inp-obs').value.trim();
+  const total = h*60+m;
+
+  if (!prov)  { shake('input-provincia'); return; }
+  if (!muni)  { shake('val-municipio'); return; }
+  if (!selectedTipo) {
+    const g = document.getElementById('tipoGrid');
+    g.style.outline='2px solid var(--accent)';
+    setTimeout(()=>g.style.outline='',800); return;
+  }
+  if (!centro) { shake('input-centro'); return; }
+  if (total===0) { alert('Indica una demora mayor de 0 minutos'); return; }
+
+  const btn = document.getElementById('btnSubmit');
+  btn.disabled = true;
+  btn.innerHTML = '<span>⏳</span> Enviando…';
+
+  const record = { provincia:prov, municipio:muni, tipo:selectedTipo,
+    centro, horas:h, minutos:m, total_min:total, obs };
+
+  if (DEMO_MODE) {
+    reports.unshift({ ...record, id:Date.now(), totalMin:total, ts:new Date().toISOString() });
+    renderList(); updateStats(); showToast(); resetForm();
+  } else {
+    const { data, error } = await sb.from('demoras').insert([record]).select().single();
+    if (error) {
+      alert('Error al enviar. Comprueba tu conexión.');
+      btn.disabled=false;
+      btn.innerHTML='<span>📣</span> Enviar informe';
+      return;
+    }
+    // Inserción propia: añadir directamente sin esperar RT
+    reports.unshift(norm(data));
+    renderList(); updateStats(); showToast(); resetForm();
+  }
+
+  btn.disabled=false;
+  btn.innerHTML='<span>📣</span> Enviar informe';
+}
+
+const PROVINCIAS_FB = [
+  {c:'01',n:'Álava'},{c:'02',n:'Albacete'},{c:'03',n:'Alicante/Alacant'},
+  {c:'04',n:'Almería'},{c:'33',n:'Asturias'},{c:'05',n:'Ávila'},{c:'06',n:'Badajoz'},
+  {c:'07',n:'Illes Balears'},{c:'08',n:'Barcelona'},{c:'09',n:'Burgos'},
+  {c:'10',n:'Cáceres'},{c:'11',n:'Cádiz'},{c:'39',n:'Cantabria'},
+  {c:'12',n:'Castellón/Castelló'},{c:'51',n:'Ceuta'},{c:'13',n:'Ciudad Real'},
+  {c:'14',n:'Córdoba'},{c:'15',n:'A Coruña'},{c:'16',n:'Cuenca'},
+  {c:'17',n:'Girona'},{c:'18',n:'Granada'},{c:'19',n:'Guadalajara'},
+  {c:'20',n:'Gipuzkoa'},{c:'21',n:'Huelva'},{c:'22',n:'Huesca'},
+  {c:'23',n:'Jaén'},{c:'26',n:'La Rioja'},{c:'35',n:'Las Palmas'},
+  {c:'24',n:'León'},{c:'25',n:'Lleida'},{c:'27',n:'Lugo'},{c:'28',n:'Madrid'},
+  {c:'29',n:'Málaga'},{c:'52',n:'Melilla'},{c:'30',n:'Murcia'},{c:'31',n:'Navarra'},
+  {c:'32',n:'Ourense'},{c:'34',n:'Palencia'},{c:'36',n:'Pontevedra'},
+  {c:'37',n:'Salamanca'},{c:'38',n:'Santa Cruz de Tenerife'},{c:'40',n:'Segovia'},
+  {c:'41',n:'Sevilla'},{c:'42',n:'Soria'},{c:'43',n:'Tarragona'},
+  {c:'44',n:'Teruel'},{c:'45',n:'Toledo'},{c:'46',n:'Valencia/València'},
+  {c:'47',n:'Valladolid'},{c:'48',n:'Bizkaia'},{c:'49',n:'Zamora'},{c:'50',n:'Zaragoza'}
+].sort((a,b)=>a.n.localeCompare(b.n,'es'));
+
+async function initProvincias() {
+  const loadEl = document.getElementById('load-prov');
+  const arrowEl = document.getElementById('arrow-prov');
+  loadEl.classList.remove('show'); arrowEl.style.display='';
+
+  // Usamos directamente el listado oficial estático de provincias.
+  const provincias = PROVINCIAS_FB;
+
+  buildSelect({
+    inputId:'input-provincia', hiddenId:'val-provincia',
+    dropId:'drop-provincia', searchId:'search-provincia', listId:'list-provincia',
+    items: provincias.map(p => ({ label:p.n, value:p.c })),
+    onSelect: ({ label }) => {
+      document.getElementById('val-provincia').value = label;
+      document.getElementById('val-municipio').value = '';
+      document.getElementById('val-municipio').focus();
+    }
+  });
+}
+
+function buildSelect({ inputId, hiddenId, dropId, searchId, listId, items, onSelect }) {
+  const drop   = document.getElementById(dropId);
+  const search = document.getElementById(searchId);
+  const list   = document.getElementById(listId);
+
+  // Re-crear el input para limpiar listeners anteriores
+  const oldInp = document.getElementById(inputId);
+  const newInp = oldInp.cloneNode(true);
+  oldInp.parentNode.replaceChild(newInp, oldInp);
+  newInp.disabled = false;
+
+  function render(q) {
+    const fil = q ? items.filter(i => i.label.toLowerCase().includes(q.toLowerCase())) : items;
+    list.innerHTML = fil.length
+      ? fil.slice(0,300).map(i => `<div class="drop-item" data-val="${esc(i.value)}" data-lbl="${esc(i.label)}">${esc(i.label)}</div>`).join('')
+      : '<div class="drop-empty">Sin resultados</div>';
+    list.querySelectorAll('.drop-item').forEach(d => {
+      d.onclick = () => {
+        const label = d.dataset.lbl, value = d.dataset.val;
+        document.getElementById(inputId).value  = label;
+        document.getElementById(hiddenId).value = value;
+        closeDropdowns();
+        if (onSelect) onSelect({ label, value });
+      };
+    });
+  }
+
+  newInp.onclick = e => {
+    e.stopPropagation();
+    if (drop.classList.contains('open')) { closeDropdowns(); return; }
+    closeDropdowns();
+    render('');
+    drop.classList.add('open');
+    search.value = '';
+    setTimeout(()=>search.focus(),50);
+  };
+  search.oninput = () => render(search.value);
+}
+
+function closeDropdowns() { document.querySelectorAll('.dropdown').forEach(d=>d.classList.remove('open')); }
+document.addEventListener('click', closeDropdowns);
+document.querySelectorAll('.dropdown').forEach(d => d.addEventListener('click', e=>e.stopPropagation()));
+
+function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+/* ══════════════════════════════════════
+   TIPO CHIPS
+   ══════════════════════════════════════ */
+document.querySelectorAll('.tipo-chip').forEach(chip => {
+  chip.onclick = () => {
+    document.querySelectorAll('.tipo-chip').forEach(c=>c.classList.remove('selected'));
+    chip.classList.add('selected');
+    selectedTipo = chip.dataset.tipo;
+  };
+});
+
+/* ══════════════════════════════════════
+   SLIDER DEMORA
+   ══════════════════════════════════════ */
+const slider = document.getElementById('sliderDemora');
+const preview = document.getElementById('previewDemora');
+const inpH = document.getElementById('inp-horas');
+const inpM = document.getElementById('inp-min');
+
+function minToText(m) {
+  const h=Math.floor(m/60),min=m%60;
+  if(h===0) return `${min} <small>minutos de espera</small>`;
+  if(min===0) return `${h}h <small>de espera</small>`;
+  return `${h}h&nbsp;${min}m <small>de espera</small>`;
+}
+function syncSlider() { const t=+slider.value; inpH.value=Math.floor(t/60); inpM.value=t%60; preview.innerHTML=minToText(t); }
+function syncInputs() { const t=Math.min(240,(+inpH.value||0)*60+(+inpM.value||0)); slider.value=t; preview.innerHTML=minToText(t); }
+slider.oninput=syncSlider; inpH.oninput=syncInputs; inpM.oninput=syncInputs;
+syncSlider();
+
+/* ══════════════════════════════════════
+   STATS
+   ══════════════════════════════════════ */
+function updateStats(data) {
+  const all = data || [...pending, ...reports];
+  setStatAnim('stat-total', all.length);
+  setStatAnim('stat-centros', new Set(all.map(r=>r.centro+'|'+r.municipio)).size);
+  if (all.length) setStatAnim('stat-media', Math.round(all.reduce((s,r)=>s+r.totalMin,0)/all.length));
+}
+function setStatAnim(id, val) {
+  const el = document.getElementById(id);
+  el.classList.add('fade');
+  setTimeout(()=>{ el.textContent=val; el.classList.remove('fade'); }, 200);
+}
+
+/* ══════════════════════════════════════
+   RENDERIZAR LISTADO
+   ══════════════════════════════════════ */
+function setFilter(btn, tipo) {
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active'); currentFilter=tipo; renderList();
+}
+
+function nivel(min) { return min>=60?'alta':min>=20?'media':'baja'; }
+
+function timeAgo(iso) {
+  const s=(Date.now()-new Date(iso))/1000;
+  if(s<60)    return 'Ahora mismo';
+  if(s<3600)  return `hace ${Math.floor(s/60)} min`;
+  if(s<86400) return `hace ${Math.floor(s/3600)} h`;
+  return `hace ${Math.floor(s/86400)} días`;
+}
+
+function renderList() {
+  const q = document.getElementById('listSearch').value.toLowerCase();
+  const container = document.getElementById('reportsList');
+  const filtered = reports.filter(r => {
+    if (currentFilter!=='todos' && r.tipo!==currentFilter) return false;
+    if (q && !`${r.municipio} ${r.centro} ${r.tipo} ${r.provincia}`.toLowerCase().includes(q)) return false;
+    return true;
+  });
+  if (!filtered.length) {
+    container.innerHTML=`<div class="empty-state"><div class="big">📭</div>
+      <p>${reports.length===0?'¡Sé el primero en informar de una demora!':'Sin resultados para tu búsqueda.'}</p></div>`;
+    return;
+  }
+  container.innerHTML = filtered.map(r => {
+    const niv = nivel(r.totalMin);
+    const lbl = r.horas>0 ? `${r.horas}h${r.minutos>0?r.minutos+'m':''}` : `${r.minutos}m`;
+    return `<div class="report-card ${niv}">
+      <div class="demora-badge"><strong>${lbl}</strong><span>espera</span></div>
+      <div class="report-info">
+        <div class="report-centro">${esc(r.centro)}</div>
+        <div class="report-loc">📍 ${esc(r.municipio)}, ${esc(r.provincia)}</div>
+        ${r.obs?`<div class="report-obs">${esc(r.obs)}</div>`:''}
+      </div>
+      <div class="report-meta">
+        <span class="tipo-tag">${esc(r.tipo)}</span>
+        <span class="report-time">${timeAgo(r.ts)}</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+/* ══════════════════════════════════════
+   HELPERS FORM
+   ══════════════════════════════════════ */
+function shake(id) {
+  const el=document.getElementById(id);
+  el.style.borderColor='var(--accent)'; el.style.boxShadow='0 0 0 3px var(--accent-light)';
+  setTimeout(()=>{ el.style.borderColor=''; el.style.boxShadow=''; },800);
+  el.scrollIntoView({behavior:'smooth',block:'center'});
+}
+function showToast() {
+  const t=document.getElementById('toast');
+  t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),3500);
+}
+function resetForm() {
+  ['val-provincia','val-municipio','inp-obs'].forEach(id=>{
+    document.getElementById(id).value='';
+  });
+  document.getElementById('input-municipio') && (document.getElementById('input-municipio').value='');
+  document.getElementById('input-centro').value='';
+  document.querySelectorAll('.tipo-chip').forEach(c=>c.classList.remove('selected'));
+  selectedTipo=''; slider.value=30; syncSlider();
+}
+
+function setRtStatus(s) {
+  const dot=document.getElementById('rtDot'), lbl=document.getElementById('rtLabel');
+  dot.className='rt-dot';
+  if(s==='live')       { dot.classList.add('live'); lbl.textContent='En vivo'; }
+  else if(s==='error') { dot.classList.add('error'); lbl.textContent='Sin conexión'; }
+  else                 { lbl.textContent='conectando…'; }
+}
+
+initSupabase();
+initProvincias();
+setInterval(renderList, 60000); // actualiza tiempos relativos cada minuto
+</script>
+</body>
+</html>
